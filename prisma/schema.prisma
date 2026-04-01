@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String   @id @default(uuid())
+  openid     String   @unique
+  nickname   String
+  avatar     String
+  role       Role     @default(USER)
+  createTime DateTime @default(now())
+  updateTime DateTime @updatedAt
+  comments   Comment[]
+  favorites  Favorite[]
+  commentLikes CommentLike[]
+}
+
+model Floor {
+  id         String   @id @default(uuid())
+  name       String
+  description String
+  createTime DateTime @default(now())
+  updateTime DateTime @updatedAt
+  stalls     Stall[]
+}
+
+model Stall {
+  id            String   @id @default(uuid())
+  floorId       String
+  name          String
+  description   String
+  images        String[]
+  category      String
+  location      String
+  businessHours String
+  phone         String
+  avgPrice      Float    @default(0)
+  rating        Float    @default(0)
+  ratingCount   Int      @default(0)
+  commentCount  Int      @default(0)
+  status        Status   @default(ACTIVE)
+  createTime    DateTime @default(now())
+  updateTime    DateTime @updatedAt
+  floor         Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  comments      Comment[]
+  favorites     Favorite[]
+}
+
+model Comment {
+  id            String         @id @default(uuid())
+  stallId       String
+  userId        String
+  userNickname  String
+  userAvatar    String
+  rating        Int
+  content       String
+  images        String[]
+  isAnonymous   Boolean        @default(false)
+  likeCount     Int            @default(0)
+  status        CommentStatus  @default(ACTIVE)
+  createTime    DateTime       @default(now())
+  updateTime    DateTime       @updatedAt
+  stall         Stall          @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes         CommentLike[]
+}
+
+model Favorite {
+  id         String   @id @default(uuid())
+  userId     String
+  stallId    String
+  createTime DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stall      Stall    @relation(fields: [stallId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, stallId])
+}
+
+model CommentLike {
+  id         String   @id @default(uuid())
+  userId     String
+  commentId  String
+  createTime DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment    Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, commentId])
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+}
+
+enum CommentStatus {
+  ACTIVE
+  DELETED
+}
